@@ -36,5 +36,10 @@ number back to the opportunity, all through events. See README.md for the archit
   `us-east-1`, AWS CLI profile `csllabs`. The account id is never written in a file: Terraform
   reads it from `data.aws_caller_identity`.
 - **Python** 3.12, tests with pytest; AWS calls in tests use `moto`, never the real account.
+- **Pipeline (M5):** `.github/workflows/ci.yml` (tests, fmt/validate, Checkov, gitleaks, plan on
+  pull requests) and `deploy.yml` (apply after merge, `production` environment). A new AWS
+  resource type needs: the apply role's permission in `bootstrap/github.tf` (by ARN), its read
+  actions in `read_for_plan`, an entry in `ALLOWED_RESOURCES` (tests) and a Checkov review. Never
+  print Terraform values in a workflow: the logs are public.
 - **Tests run before every commit:** `python -m pytest tests -q`.
 - Language of code, comments and docs: English.

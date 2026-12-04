@@ -4,9 +4,9 @@ When an opportunity is won in Salesforce, AWS creates the order in the "ERP" and
 number back to the opportunity, in seconds, through events only. No point-to-point integration
 code: Salesforce does not know a Lambda exists, and the Lambda holds no Salesforce credentials.
 
-> **Status: M4 done, end to end.** Winning an opportunity in Salesforce creates the order in the
-> AWS "ERP" and the order number appears on the opportunity a few seconds later. Pipeline (M5) and
-> proof (M6) come next.
+> **Status: M5, pipeline.** Winning an opportunity in Salesforce creates the order in the AWS
+> "ERP" and the order number appears on the opportunity a few seconds later (M4). Infrastructure
+> now changes only through GitHub Actions, with approval (M5). Proof and showcase (M6) come next.
 > See [Roadmap](#roadmap).
 
 ## How it works
@@ -47,10 +47,10 @@ not by asking nicely.
 | # | Guardrail | How it is enforced |
 | --- | --- | --- |
 | 1 | **Cost has a ceiling.** | A US$ 5/month budget with alerts at 50%, 80% and 100%. Everything is on demand; nothing runs around the clock. Every resource is tagged. `terraform destroy` removes it all. |
-| 2 | **Least privilege.** | Each IAM role does one job on named resources. The Salesforce integration user may only publish `Order_Created__e`. Checkov blocks over-broad policies in CI (M5). |
-| 3 | **No secrets stored.** | Not in git, CI or Terraform state. GitHub Actions reaches AWS through OIDC; local work uses `aws login` (short-lived credentials, no access keys). The Salesforce client secret is typed once into the EventBridge connection. The Claude Code hook blocks commands that print secrets or tokens. |
+| 2 | **Least privilege.** | Each IAM role does one job on named resources. The Salesforce integration user may only publish `Order_Created__e`. Checkov and the guardrail tests block over-broad policies in CI; the pipeline's own roles are split into read-only (plan) and scoped write (apply). |
+| 3 | **No secrets stored.** | Not in git, CI or Terraform state. GitHub Actions reaches AWS through OIDC, and its logs show no account values (the repository is public); local work uses `aws login`. gitleaks scans every push. The Salesforce client secret is typed once into the EventBridge connection. The Claude Code hook blocks commands that print secrets or tokens. |
 | 4 | **No lost or duplicate orders.** | SQS with a dead-letter queue and an alarm; a conditional write keeps one order per opportunity. Tests prove both (M3). |
-| 5 | **Changes go through the pipeline.** | A [Claude Code hook](.claude/hooks/guard_changes.py) lets Claude plan, test and validate, but blocks `terraform apply/destroy`, AWS write commands, Salesforce deploys without tests, anonymous Apex and data writes. Pull requests show the plan; apply runs after merge, with approval (M5). Until M5, the consultant applies by hand. |
+| 5 | **Changes go through the pipeline.** | A [Claude Code hook](.claude/hooks/guard_changes.py) lets Claude plan, test and validate, but blocks `terraform apply/destroy`, AWS write commands, Salesforce deploys without tests, anonymous Apex and data writes. Pull requests show the plan (read-only role); apply runs after merge, only once the consultant approves the `production` environment. |
 
 ## Repository
 
@@ -61,7 +61,8 @@ not by asking nicely.
 | [`contracts/`](contracts) | JSON Schema of both events, with valid and invalid examples |
 | [`salesforce/`](salesforce) | Salesforce DX project (M2, M4) |
 | [`aws/`](aws) | Lambda code and Terraform (M3–M5) |
-| [`tests/`](tests) | Hook, contract, Salesforce metadata, Lambda (moto) and Terraform guardrail tests |
+| [`.github/`](.github) | CI and Deploy workflows, plan summary script |
+| [`tests/`](tests) | Hook, contract, Salesforce metadata, Lambda (moto), Terraform guardrail and workflow tests |
 | [`docs/`](docs) | Setup, demo and teardown |
 
 ## Getting started
@@ -80,7 +81,7 @@ Account and tool setup: [`docs/setup.md`](docs/setup.md).
 - [x] **M2** Salesforce outbound: `Opportunity_Won__e`, channel, Apex trigger, ERP fields, Apex tests
 - [x] **M3** AWS core: Terraform state, sandbox bus rule, SQS + DLQ, Lambda, DynamoDB, alarms
 - [x] **M4** Relay and return: Event Relay, integration user, API destination, `Order_Created__e`
-- [ ] **M5** Pipeline: GitHub OIDC role, CI (tests, plan, Checkov, secret scan), CD (apply with approval)
+- [x] **M5** Pipeline: GitHub OIDC roles (plan read-only, apply scoped), CI (tests, fmt, validate, Checkov, gitleaks, plan), CD (apply with approval)
 - [ ] **M6** Proof: failure drill (DLQ → alarm → replay), demo, Org Assessment run on the integration's permissions
 
 ## License

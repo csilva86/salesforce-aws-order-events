@@ -1,0 +1,21 @@
+# Checkov runs in CI on aws/terraform and aws/terraform/bootstrap. Every check skipped here is a
+# conscious decision, with its reason on the same line (tests/test_workflows.py requires one).
+# Most are guardrail 1: the fix has a monthly price that a demo with no business data does not need.
+framework:
+  - terraform
+skip-check:
+  - CKV_AWS_117   # Lambda in a VPC: needs NAT or VPC endpoints (hourly price); the Lambda only calls AWS APIs.
+  - CKV_AWS_115   # Reserved concurrency: limited by the SQS mapping instead (maximum_concurrency = 2); new accounts cannot reserve.
+  - CKV_AWS_116   # Lambda DLQ: for async invocations only; this Lambda is fed by SQS, whose redrive DLQ is configured.
+  - CKV_AWS_272   # Code signing: the pipeline is the only deployer and needs approval; a signing profile adds setup for no gain here.
+  - CKV_AWS_50    # X-Ray: logs answer the questions of a one-function flow; X-Ray would need a write permission on every resource.
+  - CKV_AWS_173   # Lambda env encryption with a CMK: the variables are a table and a bus name, encrypted at rest by AWS anyway.
+  - CKV_AWS_119   # DynamoDB with a CMK: a customer key costs per month; the table is encrypted at rest with the AWS-owned key.
+  - CKV_AWS_28    # DynamoDB point-in-time recovery: monthly price; demo data, recreated by winning an opportunity.
+  - CKV_AWS_158   # Log group KMS: a customer key costs per month; the logs hold ids and order numbers, no personal data.
+  - CKV_AWS_338   # Logs kept one year: kept 14 days on purpose (cost); the project is a demo.
+  - CKV_AWS_26    # SNS encryption: CloudWatch alarms cannot publish to a topic using the AWS-managed key; a CMK costs per month.
+  - CKV_AWS_145   # S3 state bucket with KMS: SSE-S3 (AES256) already encrypts it; a CMK costs per month.
+  - CKV_AWS_144   # S3 cross-region replication: a second bucket and region for a state file that is versioned already.
+  - CKV_AWS_18    # S3 access logging: a second bucket; access to the state goes through the two pipeline roles only.
+  - CKV2_AWS_62   # S3 event notifications: nothing needs to react to state changes.

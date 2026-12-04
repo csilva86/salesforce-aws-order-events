@@ -3,7 +3,7 @@
 | Folder | What |
 | --- | --- |
 | [`lambda/create_order/src/`](lambda/create_order/src) | Python Lambda, no third-party dependencies. `contract.py` validates `Opportunity_Won__e`; `handler.py` writes one order per opportunity and publishes the answer. |
-| [`terraform/bootstrap/`](terraform/bootstrap) | S3 bucket for the Terraform state: private, versioned, encrypted, TLS only. Run once. |
+| [`terraform/bootstrap/`](terraform/bootstrap) | S3 bucket for the Terraform state (private, versioned, encrypted, TLS only), the GitHub OIDC provider and the two pipeline roles. Applied by hand, never by the pipeline. |
 | [`terraform/`](terraform) | Everything else (below). State in the bootstrap bucket, locked with an S3 lock file. |
 | [`events/`](events) | Sample events for manual tests (`aws events put-events`). |
 

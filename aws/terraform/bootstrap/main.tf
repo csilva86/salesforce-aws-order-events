@@ -1,4 +1,6 @@
-# Bootstrap: the S3 bucket that holds the Terraform state of aws/terraform.
+# Bootstrap: what must exist before the pipeline can run (M3, M5).
+# - the S3 bucket that holds the Terraform state of aws/terraform;
+# - the GitHub OIDC provider and the two roles the pipeline assumes (github.tf).
 #
 # Run once, by the consultant, before anything else (the Claude Code hook blocks `apply` for Claude):
 #   terraform init
@@ -70,6 +72,9 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
     filter {}
     noncurrent_version_expiration {
       noncurrent_days = 30
+    }
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
     }
   }
 }

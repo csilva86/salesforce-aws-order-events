@@ -188,3 +188,67 @@ user is wrong.
   **ERP Order Message** says why.
 - If nothing arrives: `aws logs tail /aws/lambda/create-order --since 10m` shows whether the event
   reached AWS; the alarm e-mails say whether an answer was refused by Salesforce.
+
+## M5 · Pipeline
+
+From here on, infrastructure changes reach AWS only through GitHub Actions: a pull request shows
+the plan; the merge applies it after your approval. No access key exists: GitHub gets short-lived
+credentials through OIDC.
+
+**1. Pipeline roles (bootstrap, once, by you)** — from `aws/terraform/bootstrap`:
+
+```powershell
+terraform plan -out=tfplan      # 1 OIDC provider, 2 roles, 3 role policies; the state bucket gets one small change
+terraform apply tfplan
+terraform output
+```
+
+| Role | Who can assume it | What it can do |
+| --- | --- | --- |
+| `github-plan` | Pull requests of this repository | Read only (Describe/Get/List and the state file) |
+| `github-apply` | The `production` environment of this repository | Change this project's resources, named one by one; never read a secret |
+
+The bootstrap stays out of the pipeline on purpose: it holds the pipeline's own permissions.
+
+**2. Repository secrets** (GitHub → Settings → Secrets and variables → Actions → New repository secret)
+
+| Secret | Value |
+| --- | --- |
+| `AWS_PLAN_ROLE_ARN` | `github_plan_role_arn` from step 1 |
+| `AWS_APPLY_ROLE_ARN` | `github_apply_role_arn` from step 1 |
+| `TF_STATE_BUCKET` | the bucket in `aws/terraform/backend.hcl` |
+| `TF_VAR_ALERT_EMAIL` | from `terraform.tfvars` |
+| `TF_VAR_SALESFORCE_EVENT_SOURCE_NAME` | from `terraform.tfvars` |
+| `TF_VAR_SALESFORCE_MY_DOMAIN_URL` | from `terraform.tfvars` |
+| `TF_VAR_SALESFORCE_CLIENT_ID` | from `terraform.tfvars` |
+
+All of them are secrets, even the ones that are not really secret: the repository is public, so are
+the Actions logs, and GitHub masks secrets in them.
+
+**3. Approval** (GitHub → Settings → Environments → New environment → `production`)
+
+- **Required reviewers**: yourself. Leave "Prevent self-review" off: you are the only maintainer.
+- **Deployment branches and tags**: Selected branches → `main`.
+
+**4. Protect `main`** (Settings → Rules → Rulesets → New branch ruleset, target `main`)
+
+Require a pull request before merging, and require the status checks `tests`, `terraform`,
+`checkov` and `secrets`.
+
+**5. First run**
+
+```powershell
+git checkout -b pipeline-check
+# change something harmless in aws/terraform, for example an alarm description
+git commit -am "Pipeline check"
+git push -u origin pipeline-check
+```
+
+Open the pull request: CI runs the checks and the plan; the job page shows a summary with the
+resources that would change (names only, no values). Merge it: **Deploy** waits for your approval
+(Actions → Deploy → Review deployments → Approve), then applies.
+
+If the plan fails with `AccessDenied` on a read action, the read-only role is missing that
+permission: add it to `read_for_plan` in `bootstrap/github.tf` and apply the bootstrap again.
+
+From now on, do not run `terraform apply` in `aws/terraform` on your machine.
