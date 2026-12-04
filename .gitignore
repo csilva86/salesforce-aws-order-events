@@ -7,6 +7,8 @@ tfplan
 crash.log
 *.tfvars
 !*.example.tfvars
+backend.hcl
+aws/terraform/build/
 .terraform.lock.hcl.bak
 
 # Salesforce CLI
@@ -26,6 +28,10 @@ aws/lambda/**/build/
 .env
 .env.*
 .claude/settings.local.json
+
+# Editors
+.vscode/
+.idea/
 
 # OS
 .DS_Store

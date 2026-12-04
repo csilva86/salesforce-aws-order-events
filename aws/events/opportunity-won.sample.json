@@ -1,0 +1,8 @@
+[
+  {
+    "Source": "csllabs.manual-test",
+    "DetailType": "Opportunity_Won__e",
+    "EventBusName": "order-events-sandbox",
+    "Detail": "{\"payload\": {\"Opportunity_Id__c\": \"006Hs00001AbCdEIAV\", \"Account_Name__c\": \"Distribuidora Exemplo Ltda\", \"Amount__c\": 15800.5, \"Currency__c\": \"BRL\", \"Close_Date__c\": \"2026-12-04\", \"Schema_Version__c\": 1, \"CreatedById\": \"005000000000000AAA\", \"CreatedDate\": \"2026-12-04T15:00:00.000Z\"}, \"schemaId\": \"manual-test\"}"
+  }
+]
