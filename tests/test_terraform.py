@@ -20,7 +20,19 @@ ALLOWED_RESOURCES = {
     "aws_iam_role", "aws_iam_role_policy", "aws_lambda_function", "aws_lambda_event_source_mapping",
     "aws_sns_topic", "aws_sns_topic_subscription", "aws_cloudwatch_metric_alarm",
     "aws_cloudwatch_event_connection", "aws_cloudwatch_event_api_destination",
+    "aws_iam_openid_connect_provider",
 }
+
+READ_VERBS = ("Describe", "Get", "List")
+TRUST_ACTIONS = {"sts:AssumeRole", "sts:AssumeRoleWithWebIdentity"}
+
+
+def is_read(action):
+    return action.split(":", 1)[1].startswith(READ_VERBS)
+
+
+def policy_docs(folder):
+    return [(n, b) for t, n, b in load(folder)["data"] if t == "aws_iam_policy_document"]
 
 
 def clean(value):
@@ -67,20 +79,67 @@ def test_every_resource_is_tagged_by_the_provider(folder):
 
 
 @pytest.mark.parametrize("folder", FOLDERS, ids=lambda f: f.name)
-def test_no_allow_statement_on_every_resource(folder):
-    """Guardrail 2: an Allow names its resources. (A Deny on everything, like TLS-only, is fine.)"""
-    for type_, name, body in load(folder)["data"]:
-        if type_ != "aws_iam_policy_document":
-            continue
+def test_allow_statements_are_narrow(folder):
+    """Guardrail 2: either the actions or the resources are narrow, never neither.
+    - "*" as a resource only for read actions (Describe/Get/List), or with a condition;
+    - a wildcard action ("sqs:*") only on resources named one by one."""
+    for name, body in policy_docs(folder):
         for statement in body.get("statement", []):
-            if statement.get("effect", "Allow") == "Deny":
+            actions = statement.get("actions", [])
+            if statement.get("effect", "Allow") == "Deny" or set(actions) <= TRUST_ACTIONS:
                 continue
-            if any(a == "sts:AssumeRole" for a in statement.get("actions", [])):
-                continue  # trust policy: no resources
-            assert statement.get("resources"), f"{name}: Allow without resources"
-            assert "*" not in statement["resources"], f"{name}: Allow on every resource"
-            assert not any(a.endswith(":*") or a == "*" for a in statement["actions"]), \
-                f"{name}: wildcard action"
+            resources = statement.get("resources")
+            assert resources, f"{name}: Allow without resources"
+            if "*" in resources:
+                assert all(is_read(a) for a in actions) or statement.get("condition"), \
+                    f"{name}/{statement.get('sid')}: write action on every resource"
+            if any(a == "*" or a.endswith(":*") for a in actions):
+                assert "*" not in resources, f"{name}/{statement.get('sid')}: wildcard action on every resource"
+                assert all("${" in r for r in resources), f"{name}/{statement.get('sid')}: name the resources"
+
+
+@pytest.mark.parametrize("folder", FOLDERS, ids=lambda f: f.name)
+def test_no_role_can_read_a_secret_value(folder):
+    """Guardrail 3: not the Lambda, not EventBridge, not the pipeline."""
+    for name, body in policy_docs(folder):
+        for statement in body.get("statement", []):
+            for action in statement.get("actions", []):
+                assert action.lower() not in ("secretsmanager:getsecretvalue", "secretsmanager:*",
+                                              "ssm:getparameter", "ssm:getparameters", "kms:decrypt"), \
+                    f"{name}: {action}"
+
+
+def test_pipeline_roles_trust_only_this_repository():
+    docs = dict(policy_docs(TF / "bootstrap"))
+    expected = {
+        "trust_plan": "repo:${var.github_repository}:pull_request",
+        "trust_apply": "repo:${var.github_repository}:environment:production",
+    }
+    for doc, subject in expected.items():
+        [statement] = docs[doc]["statement"]
+        assert statement["actions"] == ["sts:AssumeRoleWithWebIdentity"]
+        conditions = {c["variable"]: c for c in statement["condition"]}
+        assert conditions["${local.oidc}:sub"]["test"] == "StringEquals"
+        assert conditions["${local.oidc}:sub"]["values"] == [subject]
+        assert conditions["${local.oidc}:aud"]["values"] == ["sts.amazonaws.com"]
+
+
+def test_the_plan_role_cannot_change_anything():
+    docs = dict(policy_docs(TF / "bootstrap"))
+    actions = [a for s in docs["read_for_plan"]["statement"] for a in s["actions"]]
+    assert all(is_read(a) for a in actions), [a for a in actions if not is_read(a)]
+    attached = {b["policy"] for _, n, b in resources(TF / "bootstrap", "aws_iam_role_policy") if "plan" in b["role"]}
+    assert attached == {"${data.aws_iam_policy_document.read_for_plan.json}"}
+
+
+def test_the_apply_role_can_pass_roles_only_to_their_service():
+    docs = dict(policy_docs(TF / "bootstrap"))
+    [passrole] = [s for s in docs["manage_project"]["statement"] if s["actions"] == ["iam:PassRole"]]
+    [condition] = passrole["condition"]
+    assert condition["variable"] == "iam:PassedToService"
+    assert set(condition["values"]) == {"lambda.amazonaws.com", "events.amazonaws.com"}
+    iam_actions = {a for s in docs["manage_project"]["statement"] for a in s["actions"] if a.startswith("iam:")}
+    assert not {"iam:AttachRolePolicy", "iam:CreateUser", "iam:CreateAccessKey", "iam:*"} & iam_actions
 
 
 def test_lambda_permissions_are_exactly_its_job():

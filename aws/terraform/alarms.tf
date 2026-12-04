@@ -13,7 +13,7 @@ resource "aws_sns_topic_subscription" "alerts_email" {
 
 resource "aws_cloudwatch_metric_alarm" "dlq_not_empty" {
   alarm_name          = "create-order-dlq-not-empty"
-  alarm_description   = "An Opportunity_Won__e event failed 3 times or could not reach the queue. Look at the create-order logs, fix, and replay from create-order-dlq."
+  alarm_description   = "An Opportunity_Won__e event failed 3 times or could not reach the queue. Look at the create-order logs, fix, and replay from create-order-dlq"
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   dimensions          = { QueueName = aws_sqs_queue.create_order_dlq.name }
