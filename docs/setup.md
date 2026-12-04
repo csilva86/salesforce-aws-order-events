@@ -25,3 +25,14 @@
 python -m pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
+
+## M2 · Salesforce outbound
+
+```bash
+cd salesforce
+sf project deploy start --source-dir force-app --test-level RunSpecifiedTests --tests OpportunityWonPublisherTest --target-org <alias>
+```
+
+Assign the permission set **ERP Order Fields (read)**, add **ERP Order Number** and
+**ERP Order Status** to the Opportunity layout, then win an opportunity: the status becomes
+`Pending`. Details in [`salesforce/README.md`](../salesforce/README.md).

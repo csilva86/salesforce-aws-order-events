@@ -29,7 +29,8 @@ number back to the opportunity, all through events. See README.md for the archit
 - **Contracts first.** The two events are defined in `contracts/*.schema.json`. A field change
   updates the schema, its examples, the Apex and the Lambda in the same commit.
 - **Salesforce** lives in `salesforce/` (a Salesforce DX project). Deploy with
-  `sf project deploy start --source-dir salesforce/force-app --test-level RunLocalTests`.
+  `sf project deploy start --source-dir force-app --test-level RunSpecifiedTests --tests <all *Test classes>`
+  from `salesforce/`. Not RunLocalTests: the org has unrelated untested triggers that block it.
   Apex runs in user mode (`WITH USER_MODE`, `AccessLevel.USER_MODE`) unless a comment says why not.
 - **AWS** lives in `aws/`: Lambda code in `aws/lambda/`, Terraform in `aws/terraform/`. Region
   `us-east-1`, AWS CLI profile `csllabs`. The account id is never written in a file: Terraform

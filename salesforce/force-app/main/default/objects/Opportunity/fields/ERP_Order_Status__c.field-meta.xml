@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ERP_Order_Status__c</fullName>
+    <description>Pending: sent to the ERP. Created: the ERP created the order. Rejected: the ERP refused it (see ERP Order Message). Written by the integration only.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Pending while the ERP creates the order; Created or Rejected when it answers.</inlineHelpText>
+    <label>ERP Order Status</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Pending</fullName><default>false</default><label>Pending</label></value>
+            <value><fullName>Created</fullName><default>false</default><label>Created</label></value>
+            <value><fullName>Rejected</fullName><default>false</default><label>Rejected</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>
