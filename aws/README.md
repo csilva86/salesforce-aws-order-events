@@ -19,7 +19,19 @@
 | Event bus `orders` | Where the Lambda publishes `OrderCreated` (M4 connects it to Salesforce). |
 | SNS `order-events-alerts` + 2 alarms | E-mail when the DLQ is not empty or the Lambda crashes. |
 
-In M4, setting `salesforce_event_source_name` creates the Salesforce partner bus and the same rule on it.
+## What Terraform adds in M4
+
+Set in `terraform.tfvars` (git-ignored): `salesforce_event_source_name`, `salesforce_my_domain_url`,
+`salesforce_client_id`. Then Terraform also creates:
+
+| Resource | Why |
+| --- | --- |
+| Partner event bus (from the Event Relay source) + the same rule | Real `Opportunity_Won__e` from Salesforce reach the queue. |
+| Connection `salesforce` | OAuth client credentials. Created with a placeholder secret; the real one is typed once in the console and Terraform never reads or changes it (guardrail 3). |
+| API destination `salesforce-order-created` | `POST /services/data/v65.0/sobjects/Order_Created__e`, at most 10 per second. |
+| Role `eventbridge-invoke-salesforce` | May invoke that one API destination, nothing else. |
+| Rule `order-created-to-salesforce` | Sends `OrderCreated`'s detail (the contract body) to Salesforce, retrying for up to a day. |
+| SQS `order-answer-dlq` + alarm | Answers Salesforce did not accept are kept 14 days, with an e-mail. |
 
 ## Costs (guardrail 1)
 

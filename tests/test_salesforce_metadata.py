@@ -90,7 +90,8 @@ def test_sales_users_can_only_read_the_erp_fields():
     """Least privilege: only the integration writes the ERP fields."""
     meta = xml(DEFAULT / "permissionsets" / "ERP_Order_Fields_Read.permissionset-meta.xml")
     perms = meta.findall("m:fieldPermissions", NS)
-    assert {text(p, "field") for p in perms} == {"Opportunity.ERP_Order_Number__c", "Opportunity.ERP_Order_Status__c"}
+    assert {text(p, "field") for p in perms} == {
+        "Opportunity.ERP_Order_Number__c", "Opportunity.ERP_Order_Status__c", "Opportunity.ERP_Order_Message__c"}
     assert all(text(p, "editable") == "false" and text(p, "readable") == "true" for p in perms)
 
 
@@ -104,3 +105,44 @@ def test_every_apex_class_has_a_test():
     classes = {p.stem for p in (DEFAULT / "classes").glob("*.cls")}
     for name in classes - {c for c in classes if c.endswith("Test")}:
         assert f"{name}Test" in classes, f"{name} has no test class"
+
+
+# --- M4: the way back --------------------------------------------------------------------------
+
+def test_order_created_fields_are_the_contract_properties():
+    assert set(event_fields("Order_Created__e")) == set(contract("order-created")["properties"])
+
+
+@pytest.mark.parametrize("field, minimum", [
+    ("Opportunity_Id__c", 18), ("Order_Number__c", len("ORD-2026-000123")),
+    ("Status__c", max(len(v) for v in ["Created", "Rejected"])), ("Message__c", 255),
+])
+def test_order_created_text_fields_fit_the_contract(field, minimum):
+    meta = event_fields("Order_Created__e")[field]
+    assert text(meta, "type") == "Text"
+    assert int(text(meta, "length")) >= minimum
+    max_length = contract("order-created")["properties"][field].get("maxLength")
+    if max_length:
+        assert int(text(meta, "length")) == max_length
+
+
+def test_the_rejection_reason_fits_on_the_opportunity():
+    meta = xml(DEFAULT / "objects" / "Opportunity" / "fields" / "ERP_Order_Message__c.field-meta.xml")
+    assert int(text(meta, "length")) >= contract("order-created")["properties"]["Message__c"]["maxLength"]
+
+
+def test_integration_user_can_only_publish_the_answer():
+    """Least privilege for the user behind the External Client App."""
+    meta = xml(DEFAULT / "permissionsets" / "Order_Events_Integration.permissionset-meta.xml")
+    [perm] = meta.findall("m:objectPermissions", NS)
+    assert text(perm, "object") == "Order_Created__e"
+    assert text(perm, "allowCreate") == "true" and text(perm, "allowRead") == "true"
+    for flag in ("allowEdit", "allowDelete", "modifyAllRecords", "viewAllRecords"):
+        assert text(perm, flag) == "false"
+    assert meta.findall("m:fieldPermissions", NS) == []
+    assert meta.findall("m:userPermissions", NS) == []
+
+
+def test_the_answer_trigger_listens_to_order_created():
+    source = (DEFAULT / "triggers" / "OrderCreatedTrigger.trigger").read_text(encoding="utf-8")
+    assert "on Order_Created__e (after insert)" in source

@@ -2,7 +2,7 @@
 
 Salesforce DX project for the org side of the integration.
 
-## What is here (M2 · outbound)
+## M2 · outbound
 
 | Metadata | What it does |
 | --- | --- |
@@ -14,6 +14,20 @@ Salesforce DX project for the org side of the integration.
 | `OpportunityWonPublisherTest` | 8 tests: fields of the event, insert and update, open deals, win twice, the ERP's answer, 200 records in one save, missing account or amount. |
 | `ERP_Order_Fields_Read` | Permission set: sales users can **read** the ERP fields; only the integration writes them. |
 
+## M4 · the way back
+
+| Metadata | What it does |
+| --- | --- |
+| `Order_Created__e` | The ERP's answer, published by AWS. Fields = [`contracts/order-created.schema.json`](../contracts/order-created.schema.json). |
+| `Opportunity.ERP_Order_Message__c` | Why the ERP rejected the order. |
+| `OrderCreatedTrigger` + `OrderCreatedHandler` | Writes number, status and message on the opportunity. A repeated answer is harmless; unknown ids are skipped without blocking the batch; a locked record is retried. |
+| `OrderCreatedHandlerTest` | 5 tests: created, rejected, repeated answer, bad ids mixed with a good one, id type check. |
+| `Order_Events_Integration` | Permission set for the integration user: create and read `Order_Created__e`, nothing else. |
+
+The Named Credential, the Event Relay, the integration user and the External Client App are
+created in Setup (they hold the AWS account id and the OAuth consumer key): see
+[`docs/setup.md`](../docs/setup.md#m4--relay-and-return).
+
 Won stages are read from setup (`OpportunityStage.IsWon`), so a renamed won stage still works.
 
 ## Deploy
@@ -21,13 +35,13 @@ Won stages are read from setup (`OpportunityStage.IsWon`), so a renamed won stag
 From this folder (`salesforce/`), with the org alias you use:
 
 ```bash
-sf project deploy start --source-dir force-app --test-level RunSpecifiedTests --tests OpportunityWonPublisherTest --target-org <alias>
+sf project deploy start --source-dir force-app --test-level RunSpecifiedTests --tests OpportunityWonPublisherTest --tests OrderCreatedHandlerTest --target-org <alias>
 ```
 
 `RunSpecifiedTests` runs this project's tests and requires 75% coverage of what is deployed. It
 does not depend on the rest of the org: with `RunLocalTests`, any untested trigger already in the
 org (for example, one with 0% coverage) blocks the deploy even when every test passes. When this
-project adds a test class, add it to `--tests` (comma-separated).
+project adds a test class, add it to `--tests` (repeat `--tests` for each class).
 
 Then assign **ERP Order Fields (read)** to the users who should see the fields and add the two
 fields to the Opportunity page layout.

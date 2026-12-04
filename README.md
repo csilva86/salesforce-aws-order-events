@@ -4,8 +4,9 @@ When an opportunity is won in Salesforce, AWS creates the order in the "ERP" and
 number back to the opportunity, in seconds, through events only. No point-to-point integration
 code: Salesforce does not know a Lambda exists, and the Lambda holds no Salesforce credentials.
 
-> **Status: M3, AWS core.** Salesforce publishes `Opportunity_Won__e` (M2); on AWS, an event on
-> the sandbox bus becomes an order in DynamoDB. Event Relay and the way back come in M4.
+> **Status: M4 done, end to end.** Winning an opportunity in Salesforce creates the order in the
+> AWS "ERP" and the order number appears on the opportunity a few seconds later. Pipeline (M5) and
+> proof (M6) come next.
 > See [Roadmap](#roadmap).
 
 ## How it works
@@ -78,7 +79,7 @@ Account and tool setup: [`docs/setup.md`](docs/setup.md).
 - [x] **M1** Skeleton: guardrails, Claude Code hook, event contracts, tests, CI
 - [x] **M2** Salesforce outbound: `Opportunity_Won__e`, channel, Apex trigger, ERP fields, Apex tests
 - [x] **M3** AWS core: Terraform state, sandbox bus rule, SQS + DLQ, Lambda, DynamoDB, alarms
-- [ ] **M4** Relay and return: Event Relay, integration user, API destination, `Order_Created__e`
+- [x] **M4** Relay and return: Event Relay, integration user, API destination, `Order_Created__e`
 - [ ] **M5** Pipeline: GitHub OIDC role, CI (tests, plan, Checkov, secret scan), CD (apply with approval)
 - [ ] **M6** Proof: failure drill (DLQ → alarm → replay), demo, Org Assessment run on the integration's permissions
 

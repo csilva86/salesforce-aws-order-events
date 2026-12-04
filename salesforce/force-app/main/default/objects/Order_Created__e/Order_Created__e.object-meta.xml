@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>AWS to Salesforce. Published by the EventBridge API destination with the ERP's answer. Contract: contracts/order-created.schema.json</description>
+    <eventType>HighVolume</eventType>
+    <label>Order Created</label>
+    <pluralLabel>Orders Created</pluralLabel>
+    <publishBehavior>PublishAfterCommit</publishBehavior>
+</CustomObject>

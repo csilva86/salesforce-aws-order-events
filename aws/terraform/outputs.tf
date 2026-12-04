@@ -22,3 +22,12 @@ output "orders_table" {
 output "lambda_function" {
   value = aws_lambda_function.create_order.function_name
 }
+
+output "salesforce_connection" {
+  description = "Type the External Client App's consumer secret here, in the EventBridge console (Integration → Connections)."
+  value       = local.return_enabled ? aws_cloudwatch_event_connection.salesforce[0].name : "not created yet (set the M4 variables)"
+}
+
+output "salesforce_partner_bus" {
+  value = var.salesforce_event_source_name == "" ? "not associated yet (set salesforce_event_source_name)" : aws_cloudwatch_event_bus.salesforce[0].name
+}

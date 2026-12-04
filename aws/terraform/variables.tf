@@ -26,3 +26,26 @@ variable "log_retention_days" {
   type        = number
   default     = 14
 }
+
+variable "salesforce_my_domain_url" {
+  description = "My Domain URL of the org, for example https://myorg-dev-ed.develop.my.salesforce.com. Empty until M4: then the way back is not created."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.salesforce_my_domain_url == "" || can(regex("^https://[A-Za-z0-9.-]+\\.my\\.salesforce\\.com$", var.salesforce_my_domain_url))
+    error_message = "Use the My Domain URL, like https://myorg-dev-ed.develop.my.salesforce.com, without a trailing slash."
+  }
+}
+
+variable "salesforce_client_id" {
+  description = "Consumer key of the External Client App (not a secret, but org-specific: keep it in terraform.tfvars). The consumer secret is never given to Terraform: it is typed once in the EventBridge console."
+  type        = string
+  default     = ""
+}
+
+variable "salesforce_api_version" {
+  description = "Salesforce REST API version used to publish Order_Created__e."
+  type        = string
+  default     = "65.0"
+}

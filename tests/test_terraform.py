@@ -19,6 +19,7 @@ ALLOWED_RESOURCES = {
     "aws_sqs_queue", "aws_sqs_queue_policy", "aws_dynamodb_table", "aws_cloudwatch_log_group",
     "aws_iam_role", "aws_iam_role_policy", "aws_lambda_function", "aws_lambda_event_source_mapping",
     "aws_sns_topic", "aws_sns_topic_subscription", "aws_cloudwatch_metric_alarm",
+    "aws_cloudwatch_event_connection", "aws_cloudwatch_event_api_destination",
 }
 
 
@@ -154,6 +155,39 @@ def test_files_with_account_details_are_git_ignored():
 
 
 ACCOUNT_ID = r"\b\d{12}\b"
+
+
+def test_the_salesforce_secret_never_passes_through_terraform():
+    """Guardrail 3: placeholder secret, auth parameters ignored after creation, no secret variable."""
+    [(_, _, connection)] = resources(TF, "aws_cloudwatch_event_connection")
+    client = connection["auth_parameters"][0]["oauth"][0]["client_parameters"][0]
+    assert not client["client_secret"].startswith("${"), "the secret must not come from a variable"
+    assert "auth_parameters" in str(connection["lifecycle"][0]["ignore_changes"])
+    variables = " ".join(open(TF / "variables.tf", encoding="utf-8").read().split()).lower()
+    assert 'variable "salesforce_client_secret"' not in variables
+    assert "secret" not in (TF / "terraform.example.tfvars").read_text(encoding="utf-8").split("The consumer SECRET")[0].lower()
+
+
+def test_the_answer_goes_to_salesforce_as_the_contract_body():
+    targets = {n: b for _, n, b in resources(TF, "aws_cloudwatch_event_target")}
+    answer = targets["order_created_salesforce"]
+    assert answer["input_path"] == "$.detail", "the detail is the Order_Created__e body"
+    assert "order_answer_dlq" in str(answer["dead_letter_config"])
+    [(_, _, destination)] = resources(TF, "aws_cloudwatch_event_api_destination")
+    assert destination["invocation_endpoint"].endswith("/sobjects/Order_Created__e")
+    assert destination["http_method"] == "POST"
+
+
+def test_eventbridge_may_only_invoke_the_one_api_destination():
+    [(_, _, doc)] = [d for d in load(TF)["data"] if d[0] == "aws_iam_policy_document" and d[1] == "invoke_salesforce"]
+    [statement] = doc["statement"]
+    assert statement["actions"] == ["events:InvokeApiDestination"]
+    assert statement["resources"] == ["${aws_cloudwatch_event_api_destination.order_created[0].arn}"]
+
+
+def test_the_answer_dlq_alarm_reaches_a_person():
+    alarms = {n: b for _, n, b in resources(TF, "aws_cloudwatch_metric_alarm")}
+    assert "aws_sns_topic.alerts.arn" in str(alarms["answer_dlq_not_empty"]["alarm_actions"])
 
 
 def publishable_files():

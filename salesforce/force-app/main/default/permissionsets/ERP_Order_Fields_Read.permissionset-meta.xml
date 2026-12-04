@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
-    <description>Sales users can see the ERP order number and status on opportunities. Read only: only the integration writes them.</description>
+    <description>Sales users can see the ERP order number, status and message on opportunities. Read only: only the integration writes them.</description>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Opportunity.ERP_Order_Message__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
         <field>Opportunity.ERP_Order_Number__c</field>
