@@ -12,13 +12,17 @@ import pytest
 
 HOOK = pathlib.Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guard_changes.py"
 
+if not HOOK.exists():
+    pytest.fail(f"Hook not found: {HOOK}. The .claude folder must sit at the repository root.",
+                pytrace=False)
+
 
 def run(command, tool="Bash"):
     event = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command},
              "cwd": "C:/Users/demo/OneDrive/Área de Trabalho/salesforce-aws-order-events"}
     result = subprocess.run([sys.executable, str(HOOK)], capture_output=True,
                             input=json.dumps(event, ensure_ascii=False).encode("utf-8"))
-    return result.returncode, result.stderr.decode("utf-8")
+    return result.returncode, result.stderr.decode("utf-8", errors="replace")
 
 
 ALLOWED = [
