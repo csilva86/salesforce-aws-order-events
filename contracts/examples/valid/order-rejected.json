@@ -1,0 +1,6 @@
+{
+  "Opportunity_Id__c": "006Hs00001AbCdEIAV",
+  "Status__c": "Rejected",
+  "Message__c": "Amount is missing or not positive.",
+  "Schema_Version__c": 1
+}

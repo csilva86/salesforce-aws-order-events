@@ -1,0 +1,33 @@
+# Terraform: state and plans can hold resource details; providers are downloaded
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.tfvars
+!*.example.tfvars
+.terraform.lock.hcl.bak
+
+# Salesforce CLI
+.sf/
+.sfdx/
+salesforce/.localdevserver/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+aws/lambda/**/build/
+*.zip
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

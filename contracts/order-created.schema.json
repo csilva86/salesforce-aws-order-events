@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/csilva86/salesforce-aws-order-events/contracts/order-created.schema.json",
+  "title": "Order_Created__e",
+  "description": "AWS → Salesforce. Published by the EventBridge API destination as the body of POST /services/data/vXX.X/sobjects/Order_Created__e. A created order carries its number; a rejected one carries the reason.",
+  "type": "object",
+  "required": ["Opportunity_Id__c", "Status__c", "Schema_Version__c"],
+  "properties": {
+    "Opportunity_Id__c": {
+      "description": "The opportunity to update.",
+      "type": "string",
+      "pattern": "^006[A-Za-z0-9]{15}$"
+    },
+    "Order_Number__c": {
+      "description": "Order number in the ERP.",
+      "type": "string",
+      "pattern": "^ORD-[0-9]{4}-[0-9]{6}$"
+    },
+    "Status__c": {
+      "type": "string",
+      "enum": ["Created", "Rejected"]
+    },
+    "Message__c": {
+      "description": "Why the order was rejected.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "Schema_Version__c": {
+      "const": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"Status__c": {"const": "Created"}}},
+      "then": {"required": ["Order_Number__c"], "not": {"required": ["Message__c"]}}
+    },
+    {
+      "if": {"properties": {"Status__c": {"const": "Rejected"}}},
+      "then": {"required": ["Message__c"], "not": {"required": ["Order_Number__c"]}}
+    }
+  ],
+  "additionalProperties": false
+}

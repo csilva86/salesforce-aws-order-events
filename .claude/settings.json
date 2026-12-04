@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(terraform apply:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(sf project delete:*)",
+      "Bash(sf org display:*)",
+      "Bash(aws secretsmanager get-secret-value:*)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.backup)",
+      "Read(**/.env)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_changes.py"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

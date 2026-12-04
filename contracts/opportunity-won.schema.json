@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/csilva86/salesforce-aws-order-events/contracts/opportunity-won.schema.json",
+  "title": "Opportunity_Won__e",
+  "description": "Salesforce → AWS. Published once per opportunity when it reaches Closed Won. These are the platform event's fields, as they arrive in the 'payload' of the EventBridge event's 'detail'.",
+  "type": "object",
+  "required": ["Opportunity_Id__c", "Account_Name__c", "Amount__c", "Currency__c", "Close_Date__c", "Schema_Version__c"],
+  "properties": {
+    "Opportunity_Id__c": {
+      "description": "18-character Opportunity Id. The key of the order: one order per opportunity.",
+      "type": "string",
+      "pattern": "^006[A-Za-z0-9]{15}$"
+    },
+    "Account_Name__c": {
+      "description": "Customer of the order in the ERP.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "Amount__c": {
+      "description": "Order amount. Must be positive: an opportunity without an amount is rejected.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "Currency__c": {
+      "description": "ISO 4217 currency code.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "Close_Date__c": {
+      "description": "Date of the sale (YYYY-MM-DD).",
+      "type": "string",
+      "format": "date"
+    },
+    "Schema_Version__c": {
+      "description": "Contract version, so the contract can change without breaking either side.",
+      "const": 1
+    }
+  }
+}
